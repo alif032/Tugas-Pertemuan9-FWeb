@@ -13,24 +13,66 @@
                 </button>
             </a>
 
-            <table class="min-w-full mt-4 border border-collapse border-gray-200">
+            {{-- ✅ Form Search --}}
+            <form method="GET" action="{{ route('product-index') }}" class="flex items-center mt-4 mb-4">
+                <input type="text" name="search" value="{{ request('search') }}"
+                    placeholder="Cari produk..." 
+                    class="w-1/4 rounded-lg border border-gray-300 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-green-500">
+                <button type="submit"
+                    class="ml-2 rounded-lg bg-green-500 px-4 py-2 text-white shadow-lg hover:bg-green-600 focus:outline-none focus:ring-2 focus:ring-green-500">
+                    Cari
+                </button>
+            </form>
+
+            <table class="min-w-full border border-collapse border-gray-200">
                 <thead>
                     <tr class="bg-gray-100">
-                        <th class="px-4 py-2 text-left text-gray-600 border border-gray-200">ID</th>
-                        <th class="px-4 py-2 text-left text-gray-600 border border-gray-200">Product Name</th>
-                        <th class="px-4 py-2 text-left text-gray-600 border border-gray-200">Unit</th>
-                        <th class="px-4 py-2 text-left text-gray-600 border border-gray-200">Type</th>
-                        <th class="px-4 py-2 text-left text-gray-600 border border-gray-200">Information</th>
-                        <th class="px-4 py-2 text-left text-gray-600 border border-gray-200">Qty</th>
-                        <th class="px-4 py-2 text-left text-gray-600 border border-gray-200">Producer</th>
-                        <th class="px-4 py-2 text-left text-gray-600 border border-gray-200">Aksi</th>
+                        <th class="px-4 py-2 border border-gray-200">ID</th>
+                        <th class="px-4 py-2 border border-gray-200">Product Name</th>
+
+                        {{-- ✅ Sorting tiap kolom --}}
+                        <th class="px-4 py-2 border border-gray-200">
+                            <a href="{{ route('product-index', ['sortBy' => 'unit', 'sortOrder' => request('sortOrder') == 'asc' ? 'desc' : 'asc']) }}" class="text-blue-600 hover:underline">
+                                Unit
+                            </a>
+                        </th>
+                        <th class="px-4 py-2 border border-gray-200">
+                            <a href="{{ route('product-index', ['sortBy' => 'type', 'sortOrder' => request('sortOrder') == 'asc' ? 'desc' : 'asc']) }}" class="text-blue-600 hover:underline">
+                                Type
+                            </a>
+                        </th>
+                        <th class="px-4 py-2 border border-gray-200">
+                            <a href="{{ route('product-index', ['sortBy' => 'information', 'sortOrder' => request('sortOrder') == 'asc' ? 'desc' : 'asc']) }}" class="text-blue-600 hover:underline">
+                                Information
+                            </a>
+                        </th>
+                        <th class="px-4 py-2 border border-gray-200">
+                            <a href="{{ route('product-index', ['sortBy' => 'qty', 'sortOrder' => request('sortOrder') == 'asc' ? 'desc' : 'asc']) }}" class="text-blue-600 hover:underline">
+                                Qty
+                            </a>
+                        </th>
+                        <th class="px-4 py-2 border border-gray-200">
+                            <a href="{{ route('product-index', ['sortBy' => 'producer', 'sortOrder' => request('sortOrder') == 'asc' ? 'desc' : 'asc']) }}" class="text-blue-600 hover:underline">
+                                Producer
+                            </a>
+                        </th>
+
+                        <th class="px-4 py-2 border border-gray-200">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach ($data as $item)
+                    @forelse ($products as $item)
                         <tr class="bg-white">
                             <td class="px-4 py-2 border border-gray-200">{{ $item->id }}</td>
-                            <td class="px-4 py-2 border border-gray-200">{{ $item->product_name }}</td>
+
+                            {{-- ✅ Klik nama produk menuju detail --}}
+                            <td class="px-4 py-2 border border-gray-200">
+                                <a href="{{ route('product-detail', $item->id) }}" 
+                                   class="text-blue-600 hover:underline">
+                                    {{ $item->product_name }}
+                                </a>
+                            </td>
+
                             <td class="px-4 py-2 border border-gray-200">{{ $item->unit }}</td>
                             <td class="px-4 py-2 border border-gray-200">{{ $item->type }}</td>
                             <td class="px-4 py-2 border border-gray-200">{{ $item->information }}</td>
@@ -46,12 +88,51 @@
                                 </button>
                             </td>
                         </tr>
-                    @endforeach
+                    @empty
+                        <tr>
+                            <td colspan="8" class="px-4 py-2 text-center text-gray-500 border border-gray-200">
+                                Produk tidak ditemukan.
+                            </td>
+                        </tr>
+                    @endforelse
                 </tbody>
             </table>
+
+            {{-- ✅ Pagination --}}
+            <div class="mt-4">
+                {{ $products->appends(['search' => request('search')])->links() }}
+            </div>
         </div>
     </div>
 
+    {{-- ✅ SweetAlert Notifikasi --}}
+    @if (session('success'))
+        <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+        <script>
+            Swal.fire({
+                icon: 'success',
+                title: 'Berhasil!',
+                text: '{{ session('success') }}',
+                timer: 2000,
+                showConfirmButton: false
+            });
+        </script>
+    @endif
+
+    @if (session('error'))
+        <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+        <script>
+            Swal.fire({
+                icon: 'error',
+                title: 'Gagal!',
+                text: '{{ session('error') }}',
+                timer: 2000,
+                showConfirmButton: false
+            });
+        </script>
+    @endif
+
+    {{-- ✅ Konfirmasi Hapus --}}
     <script>
         function confirmDelete(deleteUrl) {
             if (confirm('Apakah Anda yakin ingin menghapus data ini?')) {

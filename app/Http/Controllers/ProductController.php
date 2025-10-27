@@ -7,29 +7,47 @@ use App\Models\Product;
 
 class ProductController extends Controller
 {
-    // Tampilkan halaman utama product (opsional)
-    public function index()
+    /**
+     *  INDEX — Tampilkan daftar produk dengan fitur Search & Pagination
+     */
+    public function index(Request $request)
     {
-        // Kalau kamu punya halaman daftar produk nanti, ganti return view-nya.
-        // Untuk sementara kita arahkan ke dashboard aja biar gak error.
-        $data = Product::all();
-        return view("master-data.product-master.index-product", compact('data'));
-    }
+        $query = Product::query();
 
-    // Menampilkan form create product
+        // Search
+        if ($request->has('search') && $request->search != '') {
+            $search = $request->search;
+            $query->where('product_name', 'like', '%' . $search . '%');
+        }
+
+        //  Sorting
+        $sortBy = $request->get('sortBy', 'id');
+        $sortOrder = $request->get('sortOrder', 'asc');
+        $query->orderBy($sortBy, $sortOrder);
+
+        // Pagination
+        $products = $query->paginate(2)->appends([
+            'search' => $request->search,
+            'sortBy' => $sortBy,
+            'sortOrder' => $sortOrder,
+        ]);
+
+        return view('master-data.product-master.index-product', compact('products'));
+    }
+    /**
+     *  CREATE — Form tambah produk baru
+     */
     public function create()
     {
-        return view('master-data.create-product');
+        return view('master-data.product-master.create-product');
     }
 
-    public function edit(string $id)
+    /**
+     *  STORE — Simpan produk baru ke database
+     */
+    public function store(Request $request)
     {
-        $product = Product::findOrFail($id);
-        return view('master-data.product-master.edit-product', compact('product'));
-    }
-
-    public function update(Request $request, string $id)
-    {
+        // Validasi input
         $request->validate([
             'product_name' => 'required|string|max:255',
             'unit' => 'required|string',
@@ -39,6 +57,54 @@ class ProductController extends Controller
             'producer' => 'required|string|max:255',
         ]);
 
+        // Simpan produk baru
+        Product::create([
+            'product_name' => $request->product_name,
+            'unit' => $request->unit,
+            'type' => $request->type,
+            'information' => $request->information,
+            'qty' => $request->qty,
+            'producer' => $request->producer,
+        ]);
+
+        // Redirect ke halaman index dengan pesan sukses
+        return redirect()->route('product-index')->with('success', 'Product created successfully!');
+    }
+
+    /**
+     *  SHOW — Tampilkan detail satu produk
+     */
+    public function show(string $id)
+    {
+        $product = Product::findOrFail($id);
+        return view('master-data.product-master.detail-product', compact('product'));
+    }
+
+    /**
+     *  EDIT — Form edit produk
+     */
+    public function edit(string $id)
+    {
+        $product = Product::findOrFail($id);
+        return view('master-data.product-master.edit-product', compact('product'));
+    }
+
+    /**
+     *  UPDATE — Simpan perubahan data produk
+     */
+    public function update(Request $request, string $id)
+    {
+        // Validasi input
+        $request->validate([
+            'product_name' => 'required|string|max:255',
+            'unit' => 'required|string',
+            'type' => 'required|string',
+            'information' => 'nullable|string',
+            'qty' => 'required|integer|min:1',
+            'producer' => 'required|string|max:255',
+        ]);
+
+        // Temukan produk & update
         $product = Product::findOrFail($id);
         $product->update([
             'product_name' => $request->product_name,
@@ -49,36 +115,14 @@ class ProductController extends Controller
             'producer' => $request->producer,
         ]);
 
-        return redirect()->back()->with('success', 'Product updated successfully!');
+        // Redirect ke halaman index
+        return redirect()->route('product-index')->with('success', 'Product updated successfully!');
     }
 
-    // Menyimpan data product baru
-    public function store(Request $request)
-    {
-        $request->validate([
-            'product_name' => 'required|string|max:255',
-            'unit' => 'required|string',
-            'type' => 'required|string',
-            'information' => 'nullable|string',
-            'qty' => 'required|integer|min:1',
-            'producer' => 'required|string|max:255',
-        ]);
-
-        // Simpan data ke database
-        Product::create([
-            'product_name' => $request->product_name,
-            'unit' => $request->unit,
-            'type' => $request->type,
-            'information' => $request->information,
-            'qty' => $request->qty,
-            'producer' => $request->producer,
-        ]);
-
-        // Redirect ke halaman create lagi dengan pesan sukses
-        return redirect()->route('product-create')->with('success', 'Product created successfully!');
-    }
-
-    public function destroy($id)
+    /**
+     *  DESTROY — Hapus produk
+     */
+    public function destroy(string $id)
     {
         $product = Product::findOrFail($id);
         $product->delete();
